@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eric Choi, pages version</title>
+<meta name="claude:search" content="A personal website built as a stack of modules on a deep metallic blue circuit board. A dense maze of glowing white circuit traces on blue floods in and retracts as each page zooms in, and they flare bright white under the mouse. The home page is a board of section chips; on each page change, circuits draw the outline of every box before its content appears. Pages cover an intro, a career timeline, projects, current work and contact. Similar to a tech portfolio or personal homepage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: personal, quietly electric; a board that wakes up as you read it.
+   IDEA: the page is a circuit board, each section a module that powers on when it scrolls in.
+   PICTURE: Eric's own maze-style board: DFS-carved traces, vias, pads, the name as forced corridors.
+   COLOUR and TYPE: metallic deep blue ground, glowing white traces and accents, thin teal lines; Chakra Petch + IBM Plex Sans.
+   LAYOUT: full-screen pages; traces draw each box's outline before it fills; hero maze carries the name; the hero is a hub of section chips; open one by zooming in, back zooms out. */
+:root{--nh:64px;--fh:50px;color-scheme:dark;--bg:#07112a;--bg2:#0d1f45;--ink:#e6eef8;--mute:#c4d3e6;--or:#eef3ff;--hot:#ffffff;--te:#2fd6dc;--panel:rgba(6,15,36,.93);--line:rgba(47,214,220,.28)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{margin:0;color:var(--ink);font:16.5px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;
+ background:radial-gradient(1200px 800px at 75% 0%,#16336b 0%,transparent 60%),radial-gradient(900px 700px at 0% 60%,#10285a 0%,transparent 60%),linear-gradient(180deg,#0a1836,#050c1f 70%,#040917);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.06;background:repeating-linear-gradient(115deg,#fff 0 1px,transparent 1px 4px);z-index:0}
+h1,h2,h3{font-family:"Chakra Petch",sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(32px,4.4vw,48px)}h3{font-size:21px}
+a{color:var(--te)}a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+nav{position:fixed;top:0;left:0;right:0;height:var(--nh);z-index:20;display:flex;align-items:center;gap:20px;padding:0 max(5vw,16px);background:rgba(5,12,31,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .me{font:700 20px "Chakra Petch",sans-serif;color:var(--ink);text-decoration:none;flex:none}
+nav .scroll{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+nav .scroll a{flex:none;color:var(--mute);text-decoration:none;padding:10px 12px;border-radius:6px;font-weight:500}
+nav .scroll a:hover,nav .scroll a.on{color:var(--ink);background:rgba(238,243,255,.12)}
+main{position:fixed;top:var(--nh);left:0;right:0;bottom:0;overflow:hidden}
+.mod{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;visibility:hidden;overscroll-behavior:contain}
+.mod.show{visibility:visible}
+.inner{position:relative;min-height:100%;display:flex;align-items:center;padding:clamp(36px,5vw,80px) max(5vw,16px) 56px}
+.bgw{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.bgw>svg.board{position:absolute;left:0;top:0;width:100%;overflow:visible}
+.wrap{position:relative;z-index:2;width:100%;max-width:1060px;margin:0 auto;pointer-events:none}
+.wrap>*{pointer-events:auto}
+.mz{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.mz.m{stroke:#e9f1ff;stroke-width:3.2;opacity:.62}.mz.n{stroke:#e9f1ff;stroke-width:1.7;opacity:.42}
+.mz.t{stroke:var(--te);stroke-width:1.5;opacity:.8}.mz.l{stroke-dasharray:none;opacity:0;stroke:#fff;stroke-width:8;filter:url(#zap)}
+.vias{fill:#e9f1ff;opacity:.62}.vias g{opacity:0;transition:opacity .3s}
+.heat{fill:none;stroke:#fff;stroke-linecap:round;filter:url(#zap)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(20px,3vw,32px);backdrop-filter:blur(4px)}
+.lead{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:62ch;margin:16px 0 0}
+.note{font-size:13px;color:#9db0c8;margin-top:18px}
+/* hero */
+#top .inner{flex-direction:column;justify-content:flex-start;text-align:center;padding-top:clamp(16px,3vh,32px)}
+.namebox{width:100%;height:clamp(110px,18vh,200px);flex:none}
+@media(max-width:599px){.namebox{height:clamp(150px,26vh,220px)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nameplain{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);font-size:clamp(52px,16vw,80px);color:#fff;text-shadow:0 0 18px rgba(255,255,255,.55)}
+.noname .nameplain{position:static;width:auto;height:auto;overflow:visible;clip:auto}.noname .namebox{height:0}
+.hero-txt{position:relative;z-index:2;max-width:640px;margin:clamp(32px,6vh,64px) auto 0;padding:18px 22px;border-radius:12px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(4px)}
+.hero-txt p{font-size:clamp(18px,2vw,21px);color:var(--ink);margin:0}
+.cue{display:inline-block;margin-top:28px;color:var(--mute);text-decoration:none;padding:10px 16px;border:1px solid var(--line);border-radius:999px}
+.cue:hover{color:var(--ink);border-color:var(--or)}
+/* about */
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.facts{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.facts li{padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--or);background:var(--panel);color:var(--ink);border-radius:0 8px 8px 0}
+.facts b{display:block;font-family:"Chakra Petch",sans-serif;font-size:19px;color:var(--hot)}
+/* timeline */
+.tl{position:relative;margin:36px 0 0;padding:0 0 0 40px;list-style:none}
+.tl::before,.tl .fill{content:"";position:absolute;left:11px;top:6px;width:2px;bottom:6px;background:var(--line)}
+.tl .fill{background:var(--or);bottom:auto;height:0;box-shadow:0 0 12px var(--or)}
+.tl li{position:relative;padding:0 0 34px}
+.tl li::before{content:"";position:absolute;left:-36px;top:5px;width:14px;height:14px;border-radius:50%;background:#07112a;border:2px solid var(--line);transition:.4s}
+.tl li.lit::before{border-color:var(--hot);background:var(--or);box-shadow:0 0 14px var(--or)}
+.tl .yr{font:700 15px "Chakra Petch",sans-serif;color:var(--te);white-space:nowrap}
+.tl p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.lanes{margin-top:28px;overflow-x:auto;padding-bottom:4px}
+.lanes-in{min-width:660px;display:grid;grid-template-columns:110px minmax(0,1fr);column-gap:16px}
+.ln{font:600 15px "Chakra Petch",sans-serif;color:var(--te);align-self:center}
+.track{position:relative;height:78px;margin-right:24px}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+.axis{height:28px}.axis::before{display:none}
+.axis span{position:absolute;top:4px;transform:translateX(-50%);font-size:13px;color:#9db0c8;white-space:nowrap}
+.seg{position:absolute;top:0;bottom:0;min-width:26px;background:none;border:0;padding:0;margin:0;cursor:pointer;color:var(--mute);font:inherit}
+.seg::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:#2a3a58;transition:background .4s,box-shadow .4s}
+.seg::after{content:"";position:absolute;left:-6px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:2px solid #2a3a58;background:#07112a;transition:.4s}
+.seg.lit::before{background:var(--or);box-shadow:0 0 10px var(--or)}.seg.lit::after{border-color:var(--hot);background:var(--or)}
+.seg.ongo.lit::before{background:linear-gradient(90deg,var(--or) 70%,rgba(238,243,255,0))}
+.seg .lb{position:absolute;left:-4px;bottom:calc(50% + 10px);white-space:nowrap;font-size:14px;font-weight:500;padding:2px 4px;border-radius:4px}
+.seg.dn .lb{bottom:auto;top:calc(50% + 10px)}.seg.ongo .lb{left:auto;right:-4px}
+.seg:hover .lb,.seg.on .lb{color:#fff;background:rgba(70,130,255,.35)}
+.seg.on::before{background:var(--hot);height:6px;margin-top:-3px;box-shadow:0 0 16px var(--hot)}
+.detail{margin-top:22px;padding:18px 20px;border:1px solid var(--line);border-left:3px solid var(--or);border-radius:8px;background:rgba(14,30,64,.95);min-height:120px}
+.detail .yr{font:700 15px "Chakra Petch",sans-serif;color:var(--te)}.detail h3{margin:4px 0 6px}.detail p{margin:0;color:var(--mute);max-width:70ch}
+/* skills read as tiny IC packages: square body, pin rows on both sides */
+.chips{display:flex;flex-wrap:wrap;gap:10px 18px;margin:16px 0 0;padding:0 6px;list-style:none}
+.chips li{position:relative;font:500 13px/1 "Chakra Petch",sans-serif;padding:7px 11px;border-radius:3px;border:1px solid rgba(238,243,255,.38);background:linear-gradient(160deg,#16274b,#0a142c);color:#e9f1ff;white-space:nowrap;transition:border-color .2s,box-shadow .2s}
+.chips li::before,.chips li::after{content:"";position:absolute;top:4px;bottom:4px;width:5px;background:repeating-linear-gradient(180deg,rgba(238,243,255,.55) 0 2px,transparent 2px 5px)}
+.chips li::before{left:-6px}.chips li::after{right:-6px}
+.chips li:hover{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.35)}
+.go{display:flex;justify-content:flex-end;margin-top:28px;grid-column:1/-1}
+.next{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--or);background:#16233f;color:var(--ink);text-decoration:none;font:600 16px "Chakra Petch",sans-serif;transition:background .3s,box-shadow .3s}
+.next:hover{background:#22345c;box-shadow:0 0 22px rgba(255,255,255,.45)}
+.hero-txt .next{margin-top:22px}
+.hub{all:unset;position:relative;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:30px;width:100%;max-width:1160px;margin:auto}
+.hub a{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:clamp(120px,22vh,200px);padding:22px 24px;border-radius:8px;text-align:center;text-decoration:none;color:var(--ink);background:linear-gradient(160deg,#1a2f5c,#0b1733);border:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.45);transition:transform .25s,border-color .25s,box-shadow .25s}
+.hub a::before,.hub a::after{content:"";position:absolute;left:12%;right:12%;height:8px;background:repeating-linear-gradient(90deg,#9fb0c8 0 5px,transparent 5px 13px);opacity:.55}
+.hub a::before{top:-9px}.hub a::after{bottom:-9px}
+.hub b{display:block;font:700 clamp(22px,2.2vw,28px) "Chakra Petch",sans-serif}.hub span{font-size:16px;color:var(--mute);margin-top:4px}
+.hub a:hover,.hub a:focus-visible{border-color:var(--hot);box-shadow:0 0 30px rgba(255,255,255,.4)}
+.hub a:hover b{color:var(--hot)}
+.outl{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:6}
+.outl rect,.outl path{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:url(#zap)}
+/* projects */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px;margin-top:40px}
+.card{position:relative;padding:26px 24px 24px;border-radius:10px;background:linear-gradient(160deg,#13264d,#0a1631);border:1px solid var(--line);transition:border-color .5s,box-shadow .5s,transform .3s}
+.card::before,.card::after{content:"";position:absolute;top:18%;bottom:18%;width:7px;background:repeating-linear-gradient(0deg,#9fb0c8 0 5px,transparent 5px 16px);opacity:.5}
+.card::before{left:-8px}.card::after{right:-8px}
+.card.lit{border-color:rgba(238,243,255,.6);box-shadow:0 0 28px rgba(238,243,255,.18)}
+.card:hover{border-color:var(--hot);box-shadow:0 0 36px rgba(255,255,255,.35)}
+.card .tag{font-size:13px;color:var(--te)}
+.card p{color:var(--mute);margin:10px 0 0}
+/* now + contact */
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin:32px 0 0;padding:0;list-style:none}
+.now li{padding:18px;border:1px solid var(--line);border-radius:8px;background:rgba(14,30,64,.95)}
+.now b{display:block;color:var(--ink);margin-bottom:4px}.now span{color:var(--mute)}
+.links{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--or);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500}
+.links a:hover{background:rgba(238,243,255,.16);box-shadow:0 0 18px rgba(238,243,255,.35)}
+.ffoot{position:relative;z-index:2;background:linear-gradient(180deg,rgba(5,12,31,.96),#040917);border-top:1px solid var(--line);padding:clamp(36px,5vw,64px) max(5vw,16px) 24px;color:#9db0c8;font-size:15px}
+.ffoot .fin{max-width:1060px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:32px}
+.ffoot .brand{font:700 26px "Chakra Petch",sans-serif;color:#fff}
+.ffoot .brand+p{margin:8px 0 0;max-width:36ch}
+.ffoot h4{margin:0 0 10px;font:600 15px "Chakra Petch",sans-serif;color:var(--te)}
+.ffoot ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ffoot ul a{display:inline-flex;align-items:center;min-height:34px;color:var(--ink);text-decoration:none}
+.ffoot ul a:hover{color:#fff;text-shadow:0 0 10px rgba(255,255,255,.6)}
+.ffoot .base{max-width:1060px;margin:36px auto 0;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:13px}
+@media(max-width:760px){.ffoot .fin{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ffoot .fin>div:first-child{grid-column:1/-1}}
+/* signal bus */
+
+@media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}.bgw{opacity:.6}nav{gap:8px}nav .scroll a{padding:10px 8px}}
+@media(prefers-reduced-motion:reduce){main{scroll-behavior:auto}*{transition:none!important}}
+.crumb{position:relative;z-index:3;display:flex;align-items:center;gap:8px;width:100%;max-width:1060px;margin:0 auto 18px;font-size:14px;color:#9db0c8}
+.crumb a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(5,12,31,.9);color:var(--ink);text-decoration:none}
+.crumb a:hover{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.3)}
+.crumb span{padding:4px 10px;border-radius:999px;background:rgba(5,12,31,.9)}
+.inner:has(>.crumb){flex-direction:column;justify-content:center}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="zap" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs></svg>
+
+<nav aria-label="Sections"><a class="me" href="#top">Eric Choi</a>
+<div class="scroll"><a href="#about">About</a><a href="#story">Story</a><a href="#projects">Projects</a><a href="#now">Now</a><a href="#contact">Contact</a></div></nav>
+
+
+
+<main>
+<section class="mod" id="top" data-seed="7"><div class="inner">
+  <h1 class="nameplain" id="nm">Eric Choi</h1><div class="namebox" id="namebox" aria-hidden="true"></div>
+  <div class="hero-txt">
+    <p>CTO and co-founder of Impulse. I build the systems that sit between hardware and the people who use it, from head-impact wearables to prosthetics.</p>
+  </div>
+  <nav class="hub" aria-label="Sections">
+    <a href="#about"><b>About</b><span>Who I am</span></a>
+    <a href="#story"><b>Story</b><span>2017 to now</span></a>
+    <a href="#projects"><b>Projects</b><span>Things I've built</span></a>
+    <a href="#now"><b>Now</b><span>What I'm on</span></a>
+    <a href="#contact"><b>Contact</b><span>Say hello</span></a>
+  </nav>
+</div></section>
+
+<section class="mod" id="about" data-seed="21"><div class="inner">
+  <div class="crumb"><a href="#top">← Board</a><span>About</span></div>
+  <div class="wrap grid2">
+    <div class="panel">
+      <h2>Who I am</h2>
+      <p class="lead">I'm Eric Choi. I like systems where small parts connect into something bigger, in code, in hardware and in life. This site is my own map of that: what I've done, what I'm into now and where it's heading.</p>
+      <p class="lead">I studied at Rochester Institute of Technology from 2021 to 2026. Along the way I worked across the stack, from network routing and IT systems to hardware test automation and neurotechnology. Now I'm putting all of it together as CTO of Impulse, where we turn raw sensor data from a head-impact wearable into something coaches, medical staff and athletes can trust.</p>
+      <div class="go"><a class="next" href="#top">← Back to the board</a></div>
+    </div>
+    <ul class="facts">
+      <li><b>Based in</b>Cresskill, New Jersey, and Rochester, New York</li>
+      <li><b>Focus</b>Data platforms, embedded test tools, networking and neurotech</li>
+      <li><b>Currently</b>CTO and co-founder, Impulse</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="mod" id="story" data-seed="44"><div class="inner">
+  <div class="crumb"><a href="#top">← Board</a><span>Story</span></div>
+  <div class="wrap panel">
+    <h2>How I got here</h2>
+    <p class="lead">2017 to now, as a circuit. Pick any stop to read about it.</p>
+    <div class="lanes"><div class="lanes-in" id="lanes"></div></div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  <div class="go"><a class="next" href="#top">← Back to the board</a></div>
+  </div>
+</div></section>
+
+<section class="mod" id="projects" data-seed="63"><div class="inner">
+  <div class="crumb"><a href="#top">← Board</a><span>Projects</span></div>
+  <div class="wrap">
+    <div class="panel"><h2>Things I've built</h2>
+    <p class="lead">Each project is its own chip on the board.</p></div>
+    <div class="cards" id="cards">
+      <article class="card"><span class="tag">Impulse · 2026</span><h3>Head-impact data platform</h3><p>Streams 60 Hz IMU data from a Bluetooth wearable into a multi-tenant backend. Role-based access keeps coach, medical and athlete views apart, and offline-first sync means no session is lost to bad game-day signal.</p><ul class="chips"><li>BLE</li><li>IMU data</li><li>Multi-tenant backend</li><li>Schema design</li><li>Role-based access</li><li>Offline-first sync</li></ul></article>
+      <article class="card"><span class="tag">RIT Neurotech · 2021 to 2026</span><h3>EMG prosthetic arm</h3><p>Building the InMoov robotic arm from scratch: 3D-printing and assembling the parts and its motor-and-string tendon setup. Arduino, Raspberry Pi, MyoWare sensors and servo motors tie muscle contractions to mechanical movement through electromyography.</p><ul class="chips"><li>MyoWare</li><li>Arduino IDE</li><li>Raspberry Pi</li><li>Onshape</li><li>EMG</li><li>3D printing</li></ul></article>
+      <article class="card"><span class="tag">Sandstone · 2024</span><h3>Hardware test automation</h3><p>Automated test scripts and C, C++ and C# DLLs that talk to low-level test equipment, with results saved to network storage.</p><ul class="chips"><li>Test automation</li><li>C</li><li>C++</li><li>C#</li><li>DLL design</li></ul></article>
+      <article class="card"><span class="tag">Gruve · 2025</span><h3>Multi-site network lab</h3><p>Routing, VLAN trunking, ACLs and subnet plans for simulated multi-site LAN and WAN topologies.</p><ul class="chips"><li>RIP</li><li>OSPF</li><li>EIGRP</li><li>VLANs</li><li>ACLs</li><li>Subnetting</li></ul></article>
+    </div>
+  <div class="go"><a class="next" href="#top">← Back to the board</a></div>
+  </div>
+</div></section>
+
+<section class="mod" id="now" data-seed="88"><div class="inner">
+  <div class="crumb"><a href="#top">← Board</a><span>Now</span></div>
+  <div class="wrap panel">
+    <h2>What I'm working on now</h2>
+    <ul class="now">
+      <li><b>Building</b><span>The Impulse data platform for a head-impact wearable</span></li>
+      <li><b>Leading</b><span>Technology as CTO and co-founder of Impulse</span></li>
+      <li><b>Learning</b><span>Something new you're picking up</span></li>
+      <li><b>Reading</b><span>A book or article on your desk</span></li>
+    </ul>
+    <p class="note">Learning and Reading are still placeholders.</p>
+  <div class="go"><a class="next" href="#top">← Back to the board</a></div>
+  </div>
+</div></section>
+
+<section class="mod" id="contact" data-seed="101"><div class="inner">
+  <div class="crumb"><a href="#top">← Board</a><span>Contact</span></div>
+  <div class="wrap panel" style="text-align:center">
+    <h2>Say hello</h2>
+    <p class="lead" style="margin-inline:auto">Want to talk about Impulse, neurotech or a project of your own? These are the best ways to reach me.</p>
+    <div class="links" style="justify-content:center">
+      <a href="https://www.linkedin.com/in/ejc4671">LinkedIn</a><a href="https://github.com/Etherixus">GitHub</a><a href="mailto:ethered34@gmail.com">ethered34@gmail.com</a>
+    </div>
+  <div class="go" style="justify-content:center"><a class="next" href="#top">← Back to the board</a></div>
+  </div>
+</div></section>
+</main>
+<template id="ftpl"><footer class="ffoot"><div class="fin">
+  <div><div class="brand">Eric Choi</div><p>CTO and co-founder of Impulse. Building the systems between hardware and the people who use it.</p></div>
+  <div><h4>Explore</h4><ul><li><a href="#top">Board</a></li><li><a href="#about">About</a></li><li><a href="#story">Story</a></li><li><a href="#projects">Projects</a></li><li><a href="#now">Now</a></li><li><a href="#contact">Contact</a></li></ul></div>
+  <div><h4>Connect</h4><ul><li><a href="https://www.linkedin.com/in/ejc4671">LinkedIn</a></li><li><a href="https://github.com/Etherixus">GitHub</a></li><li><a href="mailto:ethered34@gmail.com">ethered34@gmail.com</a></li></ul></div>
+  <div><h4>Based in</h4><ul><li>Cresskill, New Jersey</li><li>Rochester, New York</li></ul></div>
+</div><div class="base"><span>© 2026 Eric Choi</span><span>Circuits generated live in your browser</span></div></footer></template>
+
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+/* every page ends with the full footer */
+{const t=document.getElementById('ftpl');document.querySelectorAll('.mod').forEach(m=>m.append(t.content.cloneNode(true)))}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const clamp=x=>x<0?0:x>1?1:x;
+const mods=[...document.querySelectorAll('.mod')],state=new Map();
+const hero=document.getElementById('top'),nameBox=document.getElementById('namebox');
+/* letter corridors on a 4x6 unit box, same idea as the RIT strokes in your generator */
+const FONT={E:[{p:[[4,0],[0,0],[0,6],[4,6]]},{p:[[0,3],[3,3]]}],T:[{p:[[0,0],[4,0]]},{p:[[2,0],[2,6]]}],
+ H:[{p:[[0,0],[0,6]]},{p:[[4,0],[4,6]]},{p:[[0,3],[4,3]]}],R:[{p:[[0,6],[0,0],[4,0],[4,3],[0,3]]},{p:[[2,3],[4,6]],d:1}],
+ C:[{p:[[4,0],[0,0],[0,6],[4,6]]}],I:[{p:[[0,0],[4,0]]},{p:[[2,0],[2,6]]},{p:[[0,6],[4,6]]}],O:[{p:[[0,0],[4,0],[4,6],[0,6],[0,0]]}]};
+const NAME='ERIC CHOI',NB=12,NG=30,BASE={m:.62,n:.42,t:.8,l:1};
+const lineW=t=>[...t].reduce((a,ch)=>a+(ch===' '?5:6.2),0)-2.2;
+/* one line if it fits, else stacked; null when too small to read */
+function fitName(wp,hp){for(const lines of[[NAME],NAME.split(' ')]){const w=Math.max(...lines.map(lineW)),h=lines.length*6+(lines.length-1)*3.2;
+  const U=Math.min(wp*.92/w*.75,hp*.94/h);if(U*6>=54)return{lines,U,w,h}}return null}
+
+function maze(W,H,R,cs,box,Hv=H){
+  const C=Math.ceil(W/cs)+1,Rw=Math.ceil(H/cs)+1,N=C*Rw,ox=(W-(C-1)*cs)/2,oy=(H-(Rw-1)*cs)/2;
+  const eO=new Uint8Array(N),sO=new Uint8Array(N),eL=new Uint8Array(N),sL=new Uint8Array(N),lc=new Uint8Array(N);
+  /* depth-first carve: the whole board starts walled */
+  const vis=new Uint8Array(N),st=[R()*N|0];vis[st[0]]=1;
+  while(st.length){const i=st[st.length-1],r=i/C|0,c=i%C,nb=[];
+    if(r>0&&!vis[i-C])nb.push(0);if(c<C-1&&!vis[i+1])nb.push(1);if(r<Rw-1&&!vis[i+C])nb.push(2);if(c>0&&!vis[i-1])nb.push(3);
+    if(!nb.length){st.pop();continue}
+    const d=nb[R()*nb.length|0];let j;
+    if(d===0){j=i-C;sO[j]=1}else if(d===1){j=i+1;eO[i]=1}else if(d===2){j=i+C;sO[i]=1}else{j=i-1;eO[j]=1}
+    vis[j]=1;st.push(j)}
+  for(let i=0;i<N;i++){const r=i/C|0,c=i%C;if(c<C-1&&!eO[i]&&R()<.05)eO[i]=1;if(r<Rw-1&&!sO[i]&&R()<.05)sO[i]=1}
+  /* name carved as forced corridors */
+  let hasL=false,LD='';
+  /* the name is drawn as its own traces in a cleared window of the board, so the maze can stay airy */
+  if(box){const fit=fitName(box.w,box.h);
+    if(fit){hasL=true;const U=fit.U,x0=box.x+(box.w-fit.w*U)/2,y0=box.y+(box.h-fit.h*U)/2;
+      fit.lines.forEach((t,li)=>{let lx=box.x+(box.w-lineW(t)*U)/2;const ly=y0+li*9.2*U;
+        for(const L of t){if(L===' '){lx+=5*U;continue}
+          for(const st of FONT[L])LD+='M'+st.p.map(([ux,uy])=>`${(lx+ux*U).toFixed(1)} ${(ly+uy*U).toFixed(1)}`).join('L');
+          lx+=6.2*U}});
+      const pad=Math.max(U*1.4,cs*.7),zx0=x0-pad,zx1=x0+fit.w*U+pad,zy0=y0-pad,zy1=y0+fit.h*U+pad,clr=new Uint8Array(N);
+      for(let i=0;i<N;i++){const x=ox+(i%C)*cs,y=oy+(i/C|0)*cs;if(x>zx0&&x<zx1&&y>zy0&&y<zy1)clr[i]=1}
+      for(let i=0;i<N;i++){const r=i/C|0,c=i%C;
+        if(clr[i]||(c<C-1&&clr[i+1]))eO[i]=0;if(clr[i]||(r<Rw-1&&clr[i+C]))sO[i]=0}
+      for(let i=0;i<N;i++){if(clr[i])continue;const r=i/C|0,c=i%C;
+        if((c>0&&clr[i-1])||(c<C-1&&clr[i+1])||(r>0&&clr[i-C])||(r<Rw-1&&clr[i+C]))lc[i]=1}
+      /* declutter halo so the letters read */
+      const gd=new Int16Array(N).fill(99),q=[];for(let i=0;i<N;i++)if(lc[i]){gd[i]=0;q.push(i)}
+      for(let h=0;h<q.length;h++){const i=q[h],r=i/C|0,c=i%C;if(gd[i]>=2)continue;
+        for(const j of[r>0?i-C:-1,r<Rw-1?i+C:-1,c>0?i-1:-1,c<C-1?i+1:-1])if(j>=0&&gd[j]>gd[i]+1){gd[j]=gd[i]+1;q.push(j)}}
+      for(let i=0;i<N;i++){const g=gd[i];if(g>2)continue;const pc=(3-g)/3*.6;if(eO[i]&&R()<pc)eO[i]=0;if(sO[i]&&R()<pc)sO[i]=0}
+    }}
+  /* thin the board: snip some dead-end stubs so the traces breathe */
+  for(let pass=0;pass<2;pass++){for(let i=0;i<N;i++){if(lc[i])continue;const r=i/C|0,c=i%C;
+    const o=[eO[i]&&!eL[i]?[eO,i]:0,c>0&&eO[i-1]&&!eL[i-1]?[eO,i-1]:0,sO[i]&&!sL[i]?[sO,i]:0,r>0&&sO[i-C]&&!sL[i-C]?[sO,i-C]:0].filter(Boolean);
+    const d=eO[i]+(c>0?eO[i-1]:0)+sO[i]+(r>0?sO[i-C]:0);
+    if(d===1&&o.length===1&&R()<.5)o[0][0][o[0][1]]=0}}
+  const deg=new Uint8Array(N);
+  for(let i=0;i<N;i++){const r=i/C|0,c=i%C;deg[i]=eO[i]+sO[i]+(c>0?eO[i-1]:0)+(r>0?sO[i-C]:0)}
+  /* grow order: every wire starts at a screen edge and grows inward along the maze */
+  const dep=new Int32Array(N).fill(-1),par=new Int32Array(N).fill(-1),q=[];
+  const nbrs=i=>{const r=i/C|0,c=i%C,o=[];if(c<C-1&&eO[i])o.push(i+1);if(c>0&&eO[i-1])o.push(i-1);if(r<Rw-1&&sO[i])o.push(i+C);if(r>0&&sO[i-C])o.push(i-C);return o};
+  const bfs=()=>{for(let h=0;h<q.length;h++){const i=q[h];for(const j of nbrs(i))if(dep[j]<0){dep[j]=dep[i]+1;par[j]=i;q.push(j)}}};
+  const vr=(Hv-oy)/cs;
+  for(let i=0;i<N;i++){const r=i/C|0,c=i%C;if(deg[i]&&(c===0||c===C-1||r===0||(r<=vr&&r>vr-1))){dep[i]=0;q.push(i)}}
+  bfs();
+  const rest=[];for(let i=0;i<N;i++)if(dep[i]<0&&deg[i]){const r=i/C|0,c=i%C;rest.push([Math.min(c,C-1-c,r,Math.max(0,vr-r)),i])}
+  rest.sort((x,y)=>x[0]-y[0]);
+  for(const[g,i]of rest)if(dep[i]<0){dep[i]=Math.round(g);q.length=0;q.push(i);bfs()}
+  let md=1;for(let i=0;i<N;i++)if(dep[i]>md)md=dep[i];
+  const f=new Float32Array(N);for(let i=0;i<N;i++)f[i]=dep[i]>=0?dep[i]/(md+1):1;
+  /* split the tree into continuous wires: each follows its longest branch, side branches start their own wire */
+  const kids=Array.from({length:N},()=>[]);for(let i=0;i<N;i++)if(par[i]>=0)kids[par[i]].push(i);
+  const order=[];for(let i=0;i<N;i++)if(dep[i]>=0)order.push(i);order.sort((x,y)=>dep[y]-dep[x]);
+  const hg=new Int32Array(N);for(const i of order){let mm=0;for(const k of kids[i])mm=Math.max(mm,hg[k]+1);hg[i]=mm}
+  const wires=[],stk=order.filter(i=>par[i]<0).map(r=>[r]);
+  while(stk.length){const pts=stk.pop();let c=pts[pts.length-1];
+    for(;;){const ks=kids[c];if(!ks.length)break;let hv=ks[0];for(const k of ks)if(hg[k]>hg[hv])hv=k;for(const k of ks)if(k!==hv)stk.push([c,k]);pts.push(hv);c=hv}
+    if(pts.length>1)wires.push(pts)}
+  for(let i=0;i<N;i++){const r=i/C|0,c=i%C;
+    if(c<C-1&&eO[i]&&par[i+1]!==i&&par[i]!==i+1)wires.push(dep[i]<=dep[i+1]?[i,i+1]:[i+1,i]);
+    if(r<Rw-1&&sO[i]&&par[i+C]!==i&&par[i]!==i+C)wires.push(dep[i]<=dep[i+C]?[i,i+C]:[i+C,i])}
+  const X=i=>(ox+(i%C)*cs).toFixed(1),Y=i=>(oy+(i/C|0)*cs).toFixed(1);
+  const D={md,l:LD,ch:wires.map(p=>({d:'M'+p.map(i=>X(i)+' '+Y(i)).join('L'),d0:Math.max(0,dep[p[0]]),L:p.length-1,k:p.length>7?'m':(p.length>4&&R()<.08?'t':'n')}))};
+  /* vias, pads and the odd component, grouped by when they appear */
+  const B=Array.from({length:NB},()=>'');
+  for(let i=0;i<N;i++){const d=deg[i];if(!d)continue;const b=Math.min(NB-1,f[i]*NB|0),x=X(i),y=Y(i),r=i/C|0,c=i%C;
+    const h=(c<C-1&&eO[i])&&(c>0&&eO[i-1]),v=(r<Rw-1&&sO[i])&&(r>0&&sO[i-C]);
+    if(d>=3)B[b]+=`<circle cx="${x}" cy="${y}" r="3"/>`;
+    else if(d===1)B[b]+=`<circle cx="${x}" cy="${y}" r="4.6"/>`;
+    else if(!(h||v)){if(R()<.08)B[b]+=`<circle cx="${x}" cy="${y}" r="2.4"/>`}
+    else if(R()<.02&&!lc[i]){const w=h?16:8,hh=h?8:16;B[b]+=`<rect x="${(+x-w/2).toFixed(1)}" y="${(+y-hh/2).toFixed(1)}" width="${w}" height="${hh}" rx="1.5"/>`}}
+  return{D,B,hasL,C,Rw,cs,ox,oy,eO,sO,f,X,Y};
+}
+
+function build(m){
+  const inn=m.querySelector('.inner'),W=inn.clientWidth,H=inn.clientHeight,old=state.get(m);
+  /* only redraw the board when the width changes or the content outgrows it, so clicking around never reshuffles it */
+  if(old&&old.W===W&&H<=old.H)return;
+  const Hb=Math.max(H,innerHeight)+200;
+  const cs=W<700?23:28;let box=null;
+  if(m===hero){
+    const nh=innerWidth<600?Math.max(150,Math.min(innerHeight*.26,220)):Math.max(110,Math.min(innerHeight*.18,200)),fits=!!fitName(W-2*Math.max(W*.05,16),nh);
+    hero.classList.toggle('noname',!fits);
+    if(fits){const r=nameBox.getBoundingClientRect(),mr=inn.getBoundingClientRect();box={x:r.left-mr.left,y:r.top-mr.top,w:r.width,h:r.height}}
+  }
+  const z=maze(W,Hb,rng(+m.dataset.seed||1),cs,box,Math.min(H,m.clientHeight||H));
+  let svg=inn.querySelector('svg.board');
+  if(!svg){const w=document.createElement('div');w.className='bgw';svg=document.createElementNS(NS,'svg');svg.setAttribute('class','board');svg.setAttribute('aria-hidden','true');w.append(svg);inn.prepend(w)}
+  svg.setAttribute('viewBox',`0 0 ${W} ${Hb}`);svg.style.height=Hb+'px';
+  svg.innerHTML=z.D.ch.map((w,j)=>`<path class="mz ${w.k}" data-j="${j}" pathLength="1" d="${w.d}"/>`).join('')+(z.D.l?`<path class="mz l" d="${z.D.l}"/>`:'')+
+    `<g class="vias">${z.B.map(b=>`<g>${b}</g>`).join('')}</g><g class="hg"><path class="heat" style="stroke-width:2.2;opacity:.35"/><path class="heat" style="stroke-width:2.8;opacity:.7"/><path class="heat" style="stroke-width:3.6"/></g>`;
+  state.set(m,{inn,W,H:Hb,z,paths:[...svg.querySelectorAll('.mz')].map(el=>{const w=z.D.ch[+el.dataset.j]||{};return{el,k:el.classList[1],d0:w.d0,L:w.L}}),bk:[...svg.querySelectorAll('.vias>g')],hp:[...svg.querySelectorAll('.heat')],heat:new Map(),p:0,last:-1});
+}
+
+const main=document.querySelector('main');let cur=0;
+/* each page's circuit level tweens toward its target: 1 when it's the open page, 0 otherwise */
+const tw=new Map(mods.map(m=>[m,{v:0,from:0,to:0,t0:0,dl:0,dur:1}]));let twOn=false;
+function setP(m,to,dl,dur){const t=tw.get(m);t.from=t.v;t.to=to;t.t0=performance.now();t.dl=dl;t.dur=dur;if(!twOn){twOn=true;requestAnimationFrame(twLoop)}}
+function twLoop(now){let busy=false;for(const t of tw.values()){const k=clamp((now-t.t0-t.dl)/t.dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2;t.v=t.from+(t.to-t.from)*e;if(k<1)busy=true}
+  for(const s of state.values())s.last=-1;frame();if(busy)requestAnimationFrame(twLoop);else twOn=false}
+function progress(m){return reduce?1:tw.get(m).v}
+/* story: two-lane circuit timeline */
+const Y0=2017,Y1=2027,pc=y=>((y-Y0)/(Y1-Y0)*100).toFixed(2)+'%';
+const STOPS=[
+ {lane:0,a:2017.7,b:2021.45,n:'Cresskill High School',y:'2017 to 2021',t:'Where it started, in Cresskill, New Jersey.'},
+ {lane:0,a:2021.7,b:2026.4,n:'Rochester Institute of Technology',lb:'RIT',y:'2021 to 2026',t:'Five years at RIT, alongside co-ops and internships every year from 2022 on.'},
+ {lane:1,a:2017.7,b:2021.45,n:'FIRST Robotics',y:'High school',t:'Competed in FIRST Robotics at Cresskill High School, designing, building and programming robots as part of a team.'},
+ {lane:1,a:2021.78,b:2026.4,n:'Neurotechnology Exploration Team',sk:'Programming,Team leadership,Research,Pitching,Prosthetics',lb:'Neurotech Exploration Team',y:'October 2021 to May 2026',t:'Project programming lead for the prosthetics team. Led all of the team\'s programming, scoped projects with co-leaders, and pitched a foot drop orthotic that took second place and $1,500 in RIT\'s neurotechnology pitch competition.'},
+ {lane:2,a:2022.45,b:2022.66,n:'Crestron Electronics',sk:'Firmware testing,Technical support,Case reporting,Inventory management',lb:'Crestron',y:'Summer 2022',t:'Advanced Technical Support Group intern. Tested special-build firmware from engineering, reported on case staging and kept the lab\'s equipment inventory running.'},
+ {lane:2,a:2024.0,b:2024.37,n:'Sandstone Technologies',sk:'Test automation,C,C++,C#,DLL design,GUI development,CRM integration',lb:'Sandstone',y:'Spring 2024',t:'Test development co-op. Wrote automated test scripts and C, C++ and C# DLLs to drive external test hardware, plus a GUI tied into the CRM for inventory.'},
+ {lane:2,a:2024.37,b:2024.66,dn:1,n:'True World Group',sk:'Magento,AWS EC2,Active Directory,Microsoft 365 admin,SOTI,Windows Server,Networking,Documentation',lb:'True World',y:'Summer 2024',t:'IT systems intern. Brought up Magento on AWS EC2, ran Active Directory and Microsoft 365 accounts, and provisioned Windows machines and SOTI-managed scan guns.'},
+ {lane:2,a:2025.37,b:2025.66,n:'Gruve',sk:'RIP,OSPF,EIGRP,VLANs,ACLs,Subnetting,LAN/WAN design',y:'Summer 2025',t:'Network engineering intern. Configured RIP, OSPF and EIGRP in the lab with under 1% packet loss, built VLAN trunking and ACLs, and planned subnets for multi-site networks.'},
+ {lane:2,a:2026.37,b:2026.95,ongo:1,n:'Impulse',sk:'Data architecture,BLE,IMU data,Multi-tenant backend,Schema design,Role-based access,Schema migrations,Offline-first sync,Tech leadership',y:'May 2026 to now',t:'CTO and co-founder, building the data platform behind a head-impact wearable.'}];
+const LANES=['School','Team','Work'],lanesEl=document.getElementById('lanes'),detail=document.getElementById('detail');
+lanesEl.innerHTML=LANES.map((L,li)=>`<div class="ln">${L}</div><div class="track">${STOPS.map((s,i)=>s.lane!==li?'':
+  `<button class="seg${s.dn?' dn':''}${s.ongo?' ongo':''}" data-i="${i}" style="left:${pc(s.a)};width:${(+pc(s.b).slice(0,-1)-+pc(s.a).slice(0,-1)).toFixed(2)}%" aria-label="${s.n}, ${s.y}"><span class="lb">${s.lb||s.n}</span></button>`).join('')}</div>`).join('')+
+  `<div></div><div class="track axis">${Array.from({length:Y1-Y0},(_,k)=>`<span style="left:${pc(Y0+k+.5)}">${Y0+k}</span>`).join('')}</div>`;
+const segs=[...lanesEl.querySelectorAll('.seg')];
+const chips=t=>t?`<ul class="chips">${t.split(',').map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+function pick(i){const s=STOPS[i];segs.forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+  detail.innerHTML=`<span class="yr">${s.y}</span><h3>${s.n}</h3><p>${s.t}</p>${chips(s.sk)}`}
+lanesEl.addEventListener('click',e=>{const b=e.target.closest('.seg');if(b)pick(+b.dataset.i)});
+function sizeDetail(){detail.style.minHeight='';let mx=0;STOPS.forEach((_,i)=>{pick(i);mx=Math.max(mx,detail.offsetHeight)});detail.style.minHeight=mx+'px'}
+sizeDetail();pick(STOPS.length-1);let selI=STOPS.length-1;lanesEl.addEventListener('click',e=>{const b=e.target.closest('.seg');if(b)selI=+b.dataset.i});
+const resize2=()=>{sizeDetail();pick(selI)};addEventListener('resize',resize2);document.fonts&&document.fonts.ready.then(resize2);
+
+const cards=[...document.querySelectorAll('.card')];
+const navA=[...document.querySelectorAll('nav .scroll a')],busA=[];
+function frame(){
+  for(const m of mods){
+    const st=state.get(m);if(!st)continue;
+    const p=Math.round(progress(m)*500)/500;st.p=p;
+    if(p===st.last)continue;st.last=p;
+    const fr=p*(st.z.D.md+1.5);
+    for(const t of st.paths){if(t.k==='l'){t.el.style.opacity=clamp((p-.6)/.4).toFixed(3);continue}t.el.style.strokeDashoffset=(1-clamp((fr-t.d0)/t.L)).toFixed(4)}
+    st.bk.forEach((g,i)=>g.style.opacity=p>=(i+1)/NB*.97?1:0);
+  }
+  const sp=reduce?1:clamp((progress(document.getElementById('story'))-.3)/.65);
+  segs.forEach(b=>{const s=STOPS[+b.dataset.i];b.classList.toggle('lit',sp>=(s.a-Y0)/(Y1-Y0))});
+  const cp=progress(document.getElementById('projects'));
+  cards.forEach((c,i)=>c.classList.toggle('lit',cp>.55+i*.12));
+  busA.forEach((a,i)=>a.classList.toggle('on',i===cur));
+  navA.forEach((a,i)=>a.classList.toggle('on',i===cur-1));
+}
+let queued=false;
+const tick=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;frame()})}};
+const ro=new ResizeObserver(es=>{for(const e of es)build(e.target.closest('.mod'));for(const s of state.values())s.last=-1;frame()});
+mods.forEach(m=>ro.observe(m.querySelector('.inner')));
+/* zoom pages: forward dives into the circuits, back pulls out; the hash names the page */
+/* find bare board: sample points, keep the ones farthest from any panel, card, text or the next button */
+const COVER='.panel,.facts li,.card,.hero-txt,.now li,.links a,h1,h2,.next,.hub a,.crumb,.ffoot';
+function openSpot(m){
+  const R=m.getBoundingClientRect(),boxes=[...m.querySelectorAll(COVER)].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.bottom>R.top&&r.top<R.bottom);
+  const gap=(x,y)=>boxes.reduce((g,r)=>Math.min(g,Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))),1e9);
+  const pts=[];for(let k=0;k<70;k++){const x=R.left+R.width*(.06+Math.random()*.88),y=R.top+R.height*(.06+Math.random()*.88);pts.push([gap(x,y),x,y])}
+  pts.sort((a,b)=>b[0]-a[0]);const p=pts[Math.random()*Math.min(5,pts.length)|0];
+  return[(p[1]-R.left).toFixed(0),(p[2]-R.top).toFixed(0)];
+}
+/* page changes: the old page's outlines and board un-build, then the new page's traces run in and draw each box before it fills */
+const OUT='.crumb a,.crumb span,.panel,.facts li,.now li,.card,.hub a,.hero-txt,.detail,.links a,.next';
+function outlines(m){
+  const inn=m.querySelector('.inner'),R=inn.getBoundingClientRect();inn.querySelector('.outl')?.remove();
+  const ov=document.createElementNS(NS,'svg');ov.setAttribute('class','outl');ov.setAttribute('aria-hidden','true');inn.append(ov);
+  const items=[...inn.querySelectorAll(OUT)].filter(e=>e.getClientRects().length).map(el=>{
+    const r=el.getBoundingClientRect(),x=r.left-R.left,y=r.top-R.top,w=r.width,h=r.height,rx=Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,h/2,w/2);
+    const left=x+w/2<R.width/2,ly=y+Math.min(h/2,28);
+    const lead=document.createElementNS(NS,'path');lead.setAttribute('d',`M${left?0:R.width} ${ly}H${left?x:x+w}`);lead.setAttribute('pathLength','1');
+    const rc=document.createElementNS(NS,'rect');[['x',x],['y',y],['width',w],['height',h],['rx',rx]].forEach(([k,v])=>rc.setAttribute(k,v.toFixed(1)));rc.setAttribute('pathLength','1');
+    ov.append(lead,rc);return{el,lead,rc}});
+  return{ov,items};
+}
+const stop=m=>{(m._an||[]).forEach(a=>a.cancel());m._an=[]};
+function intro(m,delay){
+  stop(m);const{ov,items}=outlines(m),an=m._an,E='cubic-bezier(.5,0,.2,1)';let end=0;
+  items.forEach((it,k)=>{const d=delay+k*110;
+    an.push(it.lead.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:260,delay:d,fill:'both',easing:E}),
+      it.rc.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:650,delay:d+200,fill:'both',easing:E}),
+      it.el.animate([{opacity:0},{opacity:1}],{duration:380,delay:d+700,fill:'both'}));end=d+1080});
+  /* once built, the traces stay on as a softer outline */
+  an.push(ov.animate([{opacity:1},{opacity:.6}],{duration:600,delay:end,fill:'both'}));m._built=performance.now()+end;
+}
+function outro(m){
+  stop(m);const{ov,items}=outlines(m),an=m._an,n=items.length;
+  const GAP=200;/* bottom to top, 200ms apart */
+  items.forEach((it,k)=>{const d=(n-1-k)*GAP;
+    an.push(it.el.animate([{opacity:1},{opacity:0}],{duration:240,delay:d,fill:'both'}),
+      it.rc.animate([{strokeDashoffset:0},{strokeDashoffset:1}],{duration:480,delay:d+120,fill:'both'}),
+      it.lead.animate([{strokeDashoffset:0},{strokeDashoffset:1}],{duration:220,delay:d+520,fill:'both'}))});
+  return Math.max(0,n-1)*GAP+740;
+}
+function settle(m){stop(m);const{ov}=outlines(m);ov.style.opacity=.6;ov.querySelectorAll('rect,path').forEach(e=>e.style.strokeDashoffset=0)}
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{const m=mods[cur];if(m.classList.contains('show')&&performance.now()>(m._built||0))settle(m)},250)});
+let flowT=0;
+function go(i,instant=false){i=Math.max(0,Math.min(mods.length-1,i));if(i===cur&&!instant)return;
+  const nw=mods[i],tok=++flowT;cur=i;
+  try{history.replaceState(null,'','#'+nw.id)}catch(e){}
+  const shown=mods.filter(m=>m.classList.contains('show')&&m!==nw);
+  if(instant||reduce||!shown.length){mods.forEach(m=>m.classList.toggle('show',m===nw));nw.scrollTop=0;setP(nw,1,0,reduce?1:2600);if(!reduce)intro(nw,400);frame();return}
+  let T=0;shown.forEach(m=>{const t=outro(m);T=Math.max(T,t);setP(m,0,Math.max(0,t-900),1200)});frame();
+  setTimeout(()=>{if(tok!==flowT)return;shown.forEach(stop);mods.forEach(m=>m.classList.toggle('show',m===nw));nw.scrollTop=0;setP(nw,1,0,2600);intro(nw,450)},T+350);
+}
+function chipAt(id){const a=hero.querySelector(`.hub a[href="#${id}"]`);if(!a)return openSpot(mods[cur]);
+  const r=a.getBoundingClientRect(),R=hero.getBoundingClientRect();return[(r.left+r.width/2-R.left).toFixed(0),(r.top+r.height/2-R.top).toFixed(0)]}
+const idxOf=h=>mods.findIndex(m=>'#'+m.id===h);
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const i=idxOf(a.getAttribute('href'));if(i<0)return;e.preventDefault();go(i)});
+
+addEventListener('keydown',e=>{if(e.key==='Escape'&&cur!==0)go(0)});
+addEventListener('hashchange',()=>{const i=idxOf(location.hash);if(i>=0)go(i)});
+addEventListener('resize',tick);
+{const i=idxOf(location.hash);cur=i>0?i:0;mods[cur].classList.add('show');setP(mods[cur],1,150,2800);if(!reduce)requestAnimationFrame(()=>intro(mods[cur],700))}
+
+/* hover: current spreads along connected traces from the pointer, then fades */
+let pt=null,heatOn=false;
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){pt=[e.clientX,e.clientY];if(!heatOn){heatOn=true;requestAnimationFrame(heatLoop)}}},{passive:true});
+document.addEventListener('pointerout',e=>{if(!e.relatedTarget)pt=null});
+addEventListener('blur',()=>{pt=null});
+function energize(m,st,now){
+  const r=st.inn.getBoundingClientRect();if(pt[1]<r.top||pt[1]>r.bottom||pt[0]<r.left||pt[0]>r.right)return;
+  const z=st.z,c=Math.round((pt[0]-r.left-z.ox)/z.cs),rr=Math.round((pt[1]-r.top-z.oy)/z.cs);
+  if(c<0||rr<0||c>=z.C||rr>=z.Rw)return;
+  const start=rr*z.C+c,seen=new Map([[start,0]]),q=[start],C=z.C;
+  for(let h=0;h<q.length;h++){const i=q[h],d=seen.get(i);if(d>=6)continue;const cc=i%C,r2=i/C|0;
+    const nb=[];if(z.eO[i]&&cc<C-1)nb.push([i+1,i*2]);if(cc>0&&z.eO[i-1])nb.push([i-1,(i-1)*2]);
+    if(z.sO[i]&&r2<z.Rw-1)nb.push([i+C,i*2+1]);if(r2>0&&z.sO[i-C])nb.push([i-C,(i-C)*2+1]);
+    for(const[j,k]of nb){if(z.f[j]>st.p||z.f[i]>st.p)continue;st.heat.set(k,now-d*45);if(!seen.has(j)){seen.set(j,d+1);q.push(j)}}}
+}
+function heatLoop(now){
+  let any=false;
+  for(const m of mods){const st=state.get(m);if(!st)continue;
+    if(pt&&m===mods[cur])energize(m,st,now);
+    if(!st.heat.size&&!st.hot)continue;
+    const z=st.z,L=['','',''];
+    for(const[k,t]of st.heat){const age=now-t;if(age>1100){st.heat.delete(k);continue}
+      const i=k>>1,j=k&1?i+z.C:i+1;L[age<300?2:age<700?1:0]+=`M${z.X(i)} ${z.Y(i)}L${z.X(j)} ${z.Y(j)}`}
+    st.hp.forEach((p,i)=>p.setAttribute('d',L[i]));st.hot=st.heat.size>0;if(st.hot)any=true}
+  if(pt)any=true;
+  if(any)requestAnimationFrame(heatLoop);else heatOn=false;
+}
+
+}
+</script>
+</body>
+</html>
