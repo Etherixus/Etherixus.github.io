@@ -105,6 +105,9 @@ main{position:fixed;top:var(--nh);left:0;right:0;bottom:0;overflow:hidden}
 .hub a:hover,.hub a:focus-visible{border-color:var(--hot);box-shadow:0 0 30px rgba(255,255,255,.4)}
 .hub a:hover b{color:var(--hot)}
 .outl{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:6}
+.ink0,.ink0 *{color:transparent!important;text-shadow:none!important}
+.outl text{stroke:#fff;stroke-linejoin:round;paint-order:stroke}
+.outl .caret{fill:#fff;filter:url(#zap)}
 .outl rect,.outl path{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:url(#zap)}
 .hub a{min-width:0}
 @media(min-width:560px){.hub{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -453,7 +456,25 @@ function openSpot(m){
 }
 /* page changes: the old page's outlines and board un-build, then the new page's traces run in and draw each box before it fills */
 const OUT='.crumb a,.crumb span,.panel,.skl,.facts li,.now li,.card,.hub a,.hero-txt,.detail,.links a,.next';
-function outlines(m){
+/* typed text: every letter is laid over its real twin as an svg glyph, traced in and filled one after another behind a cursor */
+const mctx=document.createElement('canvas').getContext('2d'),fmet=new Map();
+function met(f){if(!fmet.has(f)){mctx.font=f;const t=mctx.measureText('Hg');fmet.set(f,[t.fontBoundingBoxAscent,t.fontBoundingBoxDescent])}return fmet.get(f)}
+function glyphs(inn,R,items,ov){
+  const own=new Map(items.map(it=>[it.el,it]));items.forEach(it=>{it.gs=[];it.g=document.createElementNS(NS,'g');ov.append(it.g)});
+  const walk=document.createTreeWalker(inn,NodeFilter.SHOW_TEXT),rg=document.createRange();let n;
+  while(n=walk.nextNode()){if(!n.data.trim())continue;const p=n.parentElement;if(!p||p.closest('.bgw,.outl,.ffoot,.sr,.nameplain'))continue;
+    let it=null;for(let e=p;e&&e!==inn;e=e.parentElement)if(own.has(e)){it=own.get(e);break}if(!it)continue;
+    const cs=getComputedStyle(p);if(cs.visibility==='hidden'||cs.display==='none')continue;
+    const fs=parseFloat(cs.fontSize),font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,[a,dd]=met(font),L=fs*4;
+    const clip=p.closest('.lanes')?.getBoundingClientRect();
+    for(let i=0;i<n.data.length;i++){const ch=n.data[i];if(/\s/.test(ch))continue;rg.setStart(n,i);rg.setEnd(n,i+1);const r=rg.getBoundingClientRect();
+      if(!r.width||(clip&&(r.right<clip.left||r.left>clip.right)))continue;
+      const t=document.createElementNS(NS,'text');t.textContent=ch;
+      t.setAttribute('x',(r.left-R.left).toFixed(1));t.setAttribute('y',(r.top-R.top+(r.height-a-dd)/2+a).toFixed(1));
+      t.style.cssText=`font:${font};fill:${cs.color};fill-opacity:0;stroke-width:${Math.max(.6,fs/26).toFixed(2)};stroke-dasharray:${L};stroke-dashoffset:${L}`;
+      t._L=L;t._x=r.left-R.left;t._y=r.top-R.top;t._w=r.width;t._h=r.height;it.g.append(t);it.gs.push(t)}}
+}
+function outlines(m,text){
   const inn=m.querySelector('.inner'),R=inn.getBoundingClientRect();inn.querySelector('.outl')?.remove();
   const ov=document.createElementNS(NS,'svg');ov.setAttribute('class','outl');ov.setAttribute('aria-hidden','true');inn.append(ov);
   const items=[...inn.querySelectorAll(OUT)].filter(e=>e.getClientRects().length).map(el=>{
@@ -462,26 +483,45 @@ function outlines(m){
     const lead=document.createElementNS(NS,'path');lead.setAttribute('d',`M${left?0:R.width} ${ly}H${left?x:x+w}`);lead.setAttribute('pathLength','1');
     const rc=document.createElementNS(NS,'rect');[['x',x],['y',y],['width',w],['height',h],['rx',rx]].forEach(([k,v])=>rc.setAttribute(k,v.toFixed(1)));rc.setAttribute('pathLength','1');
     ov.append(lead,rc);return{el,lead,rc}});
+  if(text)glyphs(inn,R,items,ov);
   return{ov,items};
 }
-const stop=m=>{(m._an||[]).forEach(a=>a.cancel());m._an=[]};
+const stop=m=>{(m._an||[]).forEach(a=>a.cancel());m._an=[];m.querySelectorAll('.ink0').forEach(e=>e.classList.remove('ink0'))};
+/* run fn when a (cancellable) timer animation ends */
+const at=(m,el,t,fn)=>{const a=el.animate([{},{}],{duration:1,delay:Math.max(0,t)});a.onfinish=fn;m._an.push(a)};
+function caret(it,keys,dur,delay,an){if(!keys.length)return;const c=document.createElementNS(NS,'rect');c.setAttribute('class','caret');const h=keys[0]._h*.8;c.setAttribute('width',2);c.setAttribute('height',h.toFixed(1));c.setAttribute('x',0);c.setAttribute('y',0);it.g.append(c);
+  const fr=keys.map((t,j)=>({transform:`translate(${(t._x+t._w+1).toFixed(1)}px,${(t._y+t._h*.1).toFixed(1)}px)`,offset:keys.length>1?j/(keys.length-1):0}));if(fr.length===1)fr.push({...fr[0],offset:1});
+  an.push(c.animate(fr,{duration:dur,delay,fill:'both'}),c.animate([{opacity:0},{opacity:1,offset:.02},{opacity:1,offset:.97},{opacity:0}],{duration:dur+260,delay:delay-40,fill:'both'}))}
 function intro(m,delay){
-  stop(m);const{ov,items}=outlines(m),an=m._an,E='cubic-bezier(.5,0,.2,1)';let end=0;
-  items.forEach((it,k)=>{const d=delay+k*110;
+  stop(m);const{ov,items}=outlines(m,true),an=m._an,E='cubic-bezier(.5,0,.2,1)';let end=0;
+  items.forEach((it,k)=>{const d=delay+k*110,n=it.gs.length,step=n?Math.min(26,1300/n):0,t0=d+760,tE=t0+(n?(n-1)*step+220:0);
+    it.el.classList.add('ink0');
     an.push(it.lead.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:260,delay:d,fill:'both',easing:E}),
       it.rc.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:650,delay:d+200,fill:'both',easing:E}),
-      it.el.animate([{opacity:0},{opacity:1}],{duration:380,delay:d+700,fill:'both'}));end=d+1080});
+      it.el.animate([{opacity:0},{opacity:1}],{duration:300,delay:d+620,fill:'both'}));
+    /* each letter: trace its outline, then fill, one after another */
+    it.gs.forEach((t,j)=>an.push(t.animate([{strokeDashoffset:t._L,fillOpacity:0,strokeOpacity:1},{strokeDashoffset:0,fillOpacity:0,strokeOpacity:1,offset:.55},{strokeDashoffset:0,fillOpacity:1,strokeOpacity:0}],{duration:240,delay:t0+j*step,fill:'both',easing:'ease-out'})));
+    caret(it,it.gs,Math.max(1,(n-1)*step),t0,an);
+    at(m,it.el,tE,()=>it.el.classList.remove('ink0'));
+    an.push(it.g.animate([{opacity:1},{opacity:0}],{duration:200,delay:tE,fill:'both'}));
+    end=Math.max(end,tE+200)});
   /* once built, the traces stay on as a softer outline */
   an.push(ov.animate([{opacity:1},{opacity:.6}],{duration:600,delay:end,fill:'both'}));m._built=performance.now()+end;
 }
 function outro(m){
-  stop(m);const{ov,items}=outlines(m),an=m._an,n=items.length;
+  stop(m);const{ov,items}=outlines(m,true),an=m._an,n=items.length;
   const GAP=200;/* bottom to top, 200ms apart */
-  items.forEach((it,k)=>{const d=(n-1-k)*GAP;
-    an.push(it.el.animate([{opacity:1},{opacity:0}],{duration:240,delay:d,fill:'both'}),
-      it.rc.animate([{strokeDashoffset:0},{strokeDashoffset:1}],{duration:480,delay:d+120,fill:'both'}),
-      it.lead.animate([{strokeDashoffset:0},{strokeDashoffset:1}],{duration:220,delay:d+520,fill:'both'}))});
-  return Math.max(0,n-1)*GAP+740;
+  let end=0;
+  items.forEach((it,k)=>{const d=(n-1-k)*GAP,g=it.gs.length,step=g?Math.min(14,450/g):0,tE=d+(g?(g-1)*step+180:0);
+    /* letters un-type from the end back to the start, then the box goes */
+    an.push(it.g.animate([{opacity:0},{opacity:1}],{duration:1,delay:d,fill:'both'}));
+    at(m,it.el,d,()=>it.el.classList.add('ink0'));
+    it.gs.forEach((t,j)=>an.push(t.animate([{strokeDashoffset:0,fillOpacity:1,strokeOpacity:0},{strokeDashoffset:0,fillOpacity:0,strokeOpacity:1,offset:.4},{strokeDashoffset:t._L,fillOpacity:0,strokeOpacity:1}],{duration:180,delay:d+(g-1-j)*step,fill:'both'})));
+    caret(it,[...it.gs].reverse(),Math.max(1,(g-1)*step),d,an);
+    an.push(it.el.animate([{opacity:1},{opacity:0}],{duration:240,delay:tE,fill:'both'}),
+      it.rc.animate([{strokeDashoffset:0},{strokeDashoffset:1}],{duration:480,delay:tE+120,fill:'both'}),
+      it.lead.animate([{strokeDashoffset:0},{strokeDashoffset:1}],{duration:220,delay:tE+520,fill:'both'}));end=Math.max(end,tE+740)});
+  return end;
 }
 function settle(m){stop(m);const{ov}=outlines(m);ov.style.opacity=.6;ov.querySelectorAll('rect,path').forEach(e=>e.style.strokeDashoffset=0)}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{const m=mods[cur];if(m.classList.contains('show')&&performance.now()>(m._built||0))settle(m)},250)});
