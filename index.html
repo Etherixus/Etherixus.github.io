@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Eric Choi, pages version</title>
+<title>Eric Choi</title>
 <meta name="claude:search" content="A personal website built as a stack of modules on a deep metallic blue circuit board. A dense maze of glowing white circuit traces on blue floods in and retracts as each page zooms in, and they flare bright white under the mouse. The home page is a board of section chips; on each page change, circuits draw the outline of every box before its content appears. Pages cover an intro, a career timeline, projects, current work and contact. Similar to a tech portfolio or personal homepage.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -97,7 +97,7 @@ main{position:fixed;top:var(--nh);left:0;right:0;bottom:0;overflow:hidden}
 .next{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--or);background:#16233f;color:var(--ink);text-decoration:none;font:600 16px "Chakra Petch",sans-serif;transition:background .3s,box-shadow .3s}
 .next:hover{background:#22345c;box-shadow:0 0 22px rgba(255,255,255,.45)}
 .hero-txt .next{margin-top:22px}
-.hub{all:unset;position:relative;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:30px;width:100%;max-width:1160px;margin:auto}
+.hub{all:unset;position:relative;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px;width:100%;max-width:1160px;margin:auto}
 .hub a{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:clamp(120px,22vh,200px);padding:22px 24px;border-radius:8px;text-align:center;text-decoration:none;color:var(--ink);background:linear-gradient(160deg,#1a2f5c,#0b1733);border:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.45);transition:transform .25s,border-color .25s,box-shadow .25s}
 .hub a::before,.hub a::after{content:"";position:absolute;left:12%;right:12%;height:8px;background:repeating-linear-gradient(90deg,#9fb0c8 0 5px,transparent 5px 13px);opacity:.55}
 .hub a::before{top:-9px}.hub a::after{bottom:-9px}
@@ -106,6 +106,15 @@ main{position:fixed;top:var(--nh);left:0;right:0;bottom:0;overflow:hidden}
 .hub a:hover b{color:var(--hot)}
 .outl{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:6}
 .outl rect,.outl path{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:url(#zap)}
+.hub a{min-width:0}
+@media(min-width:560px){.hub{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1100px){.hub{grid-template-columns:repeat(6,minmax(0,1fr));gap:24px}}
+/* skills: one panel per area, each a row of IC chips */
+.skg{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;margin-top:28px}
+@media(min-width:820px){.skg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:599px){.skl{padding:16px 14px 18px}.skl .chips{gap:10px 14px;padding:0 4px}.skl .chips li{padding:7px 9px}}
+.skl{padding:20px 22px 22px;border:1px solid var(--line);border-left:3px solid var(--or);border-radius:8px;background:rgba(14,30,64,.95)}
+.skl h3{font-size:19px}.skl p{margin:4px 0 0;color:#9db0c8;font-size:14px}
 /* projects */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px;margin-top:40px}
 .card{position:relative;padding:26px 24px 24px;border-radius:10px;background:linear-gradient(160deg,#13264d,#0a1631);border:1px solid var(--line);transition:border-color .5s,box-shadow .5s,transform .3s}
@@ -149,7 +158,7 @@ main{position:fixed;top:var(--nh);left:0;right:0;bottom:0;overflow:hidden}
 </defs></svg>
 
 <nav aria-label="Sections"><a class="me" href="#top">Eric Choi</a>
-<div class="scroll"><a href="#about">About</a><a href="#story">Story</a><a href="#projects">Projects</a><a href="#now">Now</a><a href="#contact">Contact</a></div></nav>
+<div class="scroll"><a href="#about">About</a><a href="#story">Story</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#now">Now</a><a href="#contact">Contact</a></div></nav>
 
 
 
@@ -163,6 +172,7 @@ main{position:fixed;top:var(--nh);left:0;right:0;bottom:0;overflow:hidden}
     <a href="#about"><b>About</b><span>Who I am</span></a>
     <a href="#story"><b>Story</b><span>2017 to now</span></a>
     <a href="#projects"><b>Projects</b><span>Things I've built</span></a>
+    <a href="#skills"><b>Skills</b><span>What I work with</span></a>
     <a href="#now"><b>Now</b><span>What I'm on</span></a>
     <a href="#contact"><b>Contact</b><span>Say hello</span></a>
   </nav>
@@ -211,6 +221,21 @@ main{position:fixed;top:var(--nh);left:0;right:0;bottom:0;overflow:hidden}
   </div>
 </div></section>
 
+<section class="mod" id="skills" data-seed="77"><div class="inner">
+  <div class="crumb"><a href="#top">← Board</a><span>Skills</span></div>
+  <div class="wrap panel">
+    <h2>What I work with</h2>
+    <p class="lead">The parts I build with, collected from school, the team and every job so far.</p>
+    <div class="skg">
+      <div class="skl"><h3>Software and data</h3><p>Platforms, tools and code</p><ul class="chips"><li>C</li><li>C++</li><li>C#</li><li>DLL design</li><li>Test automation</li><li>GUI development</li><li>Data architecture</li><li>Schema design</li><li>Schema migrations</li><li>Multi-tenant backend</li><li>Role-based access</li><li>Offline-first sync</li><li>CRM integration</li></ul></div>
+      <div class="skl"><h3>Hardware and embedded</h3><p>Where code meets the physical world</p><ul class="chips"><li>BLE</li><li>IMU data</li><li>Arduino IDE</li><li>Raspberry Pi</li><li>MyoWare</li><li>EMG</li><li>Servo control</li><li>Onshape</li><li>3D printing</li><li>Firmware testing</li></ul></div>
+      <div class="skl"><h3>Networking and IT</h3><p>Keeping systems connected</p><ul class="chips"><li>RIP</li><li>OSPF</li><li>EIGRP</li><li>VLANs</li><li>ACLs</li><li>Subnetting</li><li>LAN/WAN design</li><li>AWS EC2</li><li>Magento</li><li>Active Directory</li><li>Microsoft 365 admin</li><li>Windows Server</li><li>SOTI</li><li>Printer services</li></ul></div>
+      <div class="skl"><h3>Leadership</h3><p>Running teams and pitching ideas</p><ul class="chips"><li>Technology leadership</li><li>C-level management</li><li>Team leadership</li><li>Project scoping</li><li>Research</li><li>Pitching</li><li>Technical support</li><li>Documentation</li></ul></div>
+    </div>
+  <div class="go"><a class="next" href="#top">← Back to the board</a></div>
+  </div>
+</div></section>
+
 <section class="mod" id="now" data-seed="88"><div class="inner">
   <div class="crumb"><a href="#top">← Board</a><span>Now</span></div>
   <div class="wrap panel">
@@ -240,7 +265,7 @@ main{position:fixed;top:var(--nh);left:0;right:0;bottom:0;overflow:hidden}
 </main>
 <template id="ftpl"><footer class="ffoot"><div class="fin">
   <div><div class="brand">Eric Choi</div><p>CTO and co-founder of Impulse. Building the systems between hardware and the people who use it.</p></div>
-  <div><h4>Explore</h4><ul><li><a href="#top">Board</a></li><li><a href="#about">About</a></li><li><a href="#story">Story</a></li><li><a href="#projects">Projects</a></li><li><a href="#now">Now</a></li><li><a href="#contact">Contact</a></li></ul></div>
+  <div><h4>Explore</h4><ul><li><a href="#top">Board</a></li><li><a href="#about">About</a></li><li><a href="#story">Story</a></li><li><a href="#projects">Projects</a></li><li><a href="#skills">Skills</a></li><li><a href="#now">Now</a></li><li><a href="#contact">Contact</a></li></ul></div>
   <div><h4>Connect</h4><ul><li><a href="https://www.linkedin.com/in/ejc4671">LinkedIn</a></li><li><a href="https://github.com/Etherixus">GitHub</a></li><li><a href="mailto:ethered34@gmail.com">ethered34@gmail.com</a></li></ul></div>
   <div><h4>Based in</h4><ul><li>Cresskill, New Jersey</li><li>Rochester, New York</li></ul></div>
 </div><div class="base"><span>© 2026 Eric Choi</span><span>Circuits generated live in your browser</span></div></footer></template>
@@ -418,7 +443,7 @@ const ro=new ResizeObserver(es=>{for(const e of es)build(e.target.closest('.mod'
 mods.forEach(m=>ro.observe(m.querySelector('.inner')));
 /* zoom pages: forward dives into the circuits, back pulls out; the hash names the page */
 /* find bare board: sample points, keep the ones farthest from any panel, card, text or the next button */
-const COVER='.panel,.facts li,.card,.hero-txt,.now li,.links a,h1,h2,.next,.hub a,.crumb,.ffoot';
+const COVER='.panel,.skl,.facts li,.card,.hero-txt,.now li,.links a,h1,h2,.next,.hub a,.crumb,.ffoot';
 function openSpot(m){
   const R=m.getBoundingClientRect(),boxes=[...m.querySelectorAll(COVER)].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.bottom>R.top&&r.top<R.bottom);
   const gap=(x,y)=>boxes.reduce((g,r)=>Math.min(g,Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))),1e9);
@@ -427,7 +452,7 @@ function openSpot(m){
   return[(p[1]-R.left).toFixed(0),(p[2]-R.top).toFixed(0)];
 }
 /* page changes: the old page's outlines and board un-build, then the new page's traces run in and draw each box before it fills */
-const OUT='.crumb a,.crumb span,.panel,.facts li,.now li,.card,.hub a,.hero-txt,.detail,.links a,.next';
+const OUT='.crumb a,.crumb span,.panel,.skl,.facts li,.now li,.card,.hub a,.hero-txt,.detail,.links a,.next';
 function outlines(m){
   const inn=m.querySelector('.inner'),R=inn.getBoundingClientRect();inn.querySelector('.outl')?.remove();
   const ov=document.createElementNS(NS,'svg');ov.setAttribute('class','outl');ov.setAttribute('aria-hidden','true');inn.append(ov);
@@ -477,7 +502,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cur!==0)go(0)});
 addEventListener('hashchange',()=>{const i=idxOf(location.hash);if(i>=0)go(i)});
 addEventListener('resize',tick);
-{const i=idxOf(location.hash);cur=i>0?i:0;mods[cur].classList.add('show');setP(mods[cur],1,150,2800);if(!reduce)requestAnimationFrame(()=>intro(mods[cur],700))}
+{const i=idxOf(location.hash);cur=i>0?i:0;mods[cur].classList.add('show');setP(mods[cur],1,150,2800);if(!reduce){const f=document.fonts?document.fonts.ready:Promise.resolve();f.then(()=>requestAnimationFrame(()=>intro(mods[cur],700)))}}
 
 /* hover: current spreads along connected traces from the pointer, then fades */
 let pt=null,heatOn=false;
